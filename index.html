@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kim Crusher 2000</title>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>Crush Kim Like A Paper Cup</h1>
+        <p id="status">Loading...</p>
+      </header>
+
+      <main>
+        <div class="board-container">
+          <div id="board"></div>
+        </div>
+
+        <div class="controls">
+          <div class="hand-section">
+            <label for="hand-input">Your Hand (use ? for blank):</label>
+            <input type="text" id="hand-input" maxlength="7" placeholder="e.g., AEIOU?S" />
+          </div>
+
+          <div class="buttons">
+            <button id="find-move-btn" disabled>Find Best Move</button>
+            <button id="apply-move-btn">Apply Move</button>
+            <button id="clear-board-btn">Clear Board</button>
+          </div>
+
+          <div id="result" class="result"></div>
+          <div id="top-moves" class="top-moves"></div>
+
+          <div class="instructions">
+            <h3>Instructions</h3>
+            <ul>
+              <li>Click a cell to select it</li>
+              <li>Type letters to place tiles on the board</li>
+              <li>Hold Shift while typing to mark as blank tile</li>
+              <li>Use arrow keys to navigate</li>
+              <li>Press Backspace/Delete to remove a tile</li>
+              <li>Enter your hand tiles and click "Find Best Move"</li>
+            </ul>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
