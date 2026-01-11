@@ -49,6 +49,7 @@ export interface Move {
   mainWord: string;           // The main word formed
   crossWords: string[];       // Any cross words formed
   score: number;
+  strategicScore?: number;    // Score after applying strategic adjustments
   startPosition: Position;    // Where the main word starts
 }
 
@@ -70,4 +71,34 @@ export interface TrieNode {
 export interface CrossCheck {
   validLetters: Set<string>;  // Letters that form valid cross words
   crossScore: number;         // Score contribution from existing perpendicular tiles
+}
+
+// Strategy weights for move evaluation
+export interface StrategyWeights {
+  blankPenalty: number;              // Points deducted per blank used (default: 0)
+  quSeparationPenalty: number;       // Penalty for separating Q and U (default: 0)
+  bonusProtectionMultiplier: number; // Multiplier for net bonus protection (default: 0)
+  hotspotPenaltyMultiplier: number;  // Multiplier for hotspot penalties (default: 0)
+  // Tile-tracking based strategies
+  vowelBalancePenalty: number;       // Penalty for poor vowel/consonant balance after move (default: 0)
+  sTileValue: number;                // Extra value for keeping S tiles when scarce (default: 0)
+  endgameAggression: number;         // Score multiplier in endgame - prioritize points over retention (default: 0)
+}
+
+// A saved game state
+export interface SavedGame {
+  id: string;                        // Unique identifier
+  name: string;                      // Display name (derived from words on board)
+  board: (Tile | null)[][];          // Serialized board tiles
+  hand: string;                      // Hand input string
+  createdAt: number;                 // Timestamp when created
+  updatedAt: number;                 // Timestamp when last modified
+}
+
+// Tile tracking for strategic analysis
+export interface TileTrackingInfo {
+  played: Record<string, number>;    // Tiles visible on board
+  inHand: Record<string, number>;    // Your rack
+  unseen: Record<string, number>;    // Bag + opponent's rack
+  totalUnseen: number;               // Total unseen tiles remaining
 }

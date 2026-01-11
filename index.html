@@ -19,9 +19,74 @@
         </div>
 
         <div class="controls">
+          <div class="game-section">
+            <label for="game-selector">Game:</label>
+            <div class="game-controls">
+              <select id="game-selector"></select>
+              <button id="new-game-btn" title="New Game">+</button>
+              <button id="delete-game-btn" title="Delete Game">-</button>
+            </div>
+          </div>
+
           <div class="hand-section">
             <label for="hand-input">Your Hand (use ? for blank):</label>
             <input type="text" id="hand-input" maxlength="7" placeholder="e.g., AEIOU?S" />
+          </div>
+
+          <details class="strategy-settings">
+            <summary>Strategy Settings</summary>
+            <div class="slider-group">
+              <label>Blank value: <span id="blank-value">0</span></label>
+              <input type="range" id="blank-slider" min="0" max="20" value="0">
+            </div>
+            <div class="slider-group">
+              <label>Q+U synergy: <span id="qu-value">0</span></label>
+              <input type="range" id="qu-slider" min="0" max="15" value="0">
+            </div>
+            <div class="slider-group">
+              <label>Bonus protection: <span id="bonus-value">0.0</span>x</label>
+              <input type="range" id="bonus-slider" min="0" max="20" value="0">
+            </div>
+            <div class="slider-group">
+              <label>Hotspot avoidance: <span id="hotspot-value">0.0</span>x</label>
+              <input type="range" id="hotspot-slider" min="0" max="20" value="0">
+            </div>
+            <div class="slider-group">
+              <label>Vowel balance: <span id="vowel-value">0</span></label>
+              <input type="range" id="vowel-slider" min="0" max="10" value="0">
+            </div>
+            <div class="slider-group">
+              <label>S tile value: <span id="stile-value">0</span></label>
+              <input type="range" id="stile-slider" min="0" max="15" value="0">
+            </div>
+            <div class="slider-group">
+              <label>Endgame aggression: <span id="endgame-value">0</span></label>
+              <input type="range" id="endgame-slider" min="0" max="10" value="0">
+            </div>
+          </details>
+
+          <details class="tile-tracking">
+            <summary>Tile Tracking</summary>
+            <div id="tile-tracking-content" class="tile-tracking-content">
+              <div class="tracking-summary">
+                <span id="tiles-played">0</span> played,
+                <span id="tiles-in-hand">0</span> in hand,
+                <span id="tiles-unseen">100</span> unseen
+              </div>
+              <div id="tile-grid" class="tile-grid"></div>
+            </div>
+          </details>
+
+          <div class="image-upload-section">
+            <label>Import from Screenshot:</label>
+            <div id="drop-zone" class="drop-zone">
+              <input type="file" id="image-input" accept="image/*" hidden />
+              <span class="drop-zone-text">Drop image here or click to upload</span>
+              <div id="upload-progress" class="upload-progress" hidden>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <span class="progress-text">Processing...</span>
+              </div>
+            </div>
           </div>
 
           <div class="buttons">
@@ -31,21 +96,10 @@
           </div>
 
           <div id="result" class="result"></div>
-          <div id="top-moves" class="top-moves"></div>
-
-          <div class="instructions">
-            <h3>Instructions</h3>
-            <ul>
-              <li>Click a cell to select it</li>
-              <li>Type letters to place tiles on the board</li>
-              <li>Hold Shift while typing to mark as blank tile</li>
-              <li>Use arrow keys to navigate</li>
-              <li>Press Backspace/Delete to remove a tile</li>
-              <li>Enter your hand tiles and click "Find Best Move"</li>
-            </ul>
-          </div>
         </div>
       </main>
+
+      <section id="top-moves" class="top-moves-section"></section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

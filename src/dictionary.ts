@@ -84,6 +84,11 @@ export class Dictionary {
     }
     return new Set(node.children.keys());
   }
+
+  // Get the root node for trie traversal (used by Appel-Jacobson)
+  getRoot(): TrieNode {
+    return this.root;
+  }
 }
 
 // Singleton instance
