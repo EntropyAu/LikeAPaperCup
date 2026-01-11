@@ -302,7 +302,7 @@ async function loadDictionary() {
   setStatus('Loading dictionary...');
   try {
     const dictionary = getDictionary();
-    await dictionary.load('/twl.txt');
+    await dictionary.load(import.meta.env.BASE_URL + 'twl.txt');
     dictionaryLoaded = true;
     setStatus('Dictionary loaded. Ready to find moves!');
     findMoveBtn.removeAttribute('disabled');

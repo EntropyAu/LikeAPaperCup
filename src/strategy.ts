@@ -3,16 +3,17 @@ import type { BoardState, Move, Hand, Position, StrategyWeights, TileTrackingInf
 import { getBonus, getTile, isValidPosition, BOARD_SIZE } from './board';
 import { getLetterValue, TILE_COUNTS } from './scoring';
 
-// Default strategy weights (all default to 0 for no impact)
+// Default strategy weights tuned for NYT Crossplay
+// Crossplay has 3 blanks (vs 2 in Scrabble) and 30-point bingo (vs 50)
 export function getDefaultWeights(): StrategyWeights {
   return {
-    blankPenalty: 0,
-    quSeparationPenalty: 0,
-    bonusProtectionMultiplier: 0,
-    hotspotPenaltyMultiplier: 0,
-    vowelBalancePenalty: 0,
-    sTileValue: 0,
-    endgameAggression: 0
+    blankPenalty: 8,              // Blanks less precious with 3 in pool, but still valuable
+    quSeparationPenalty: 5,       // Keep Q+U together when possible
+    bonusProtectionMultiplier: 0.4, // Light defensive play
+    hotspotPenaltyMultiplier: 0.4,  // Avoid setting up opponent
+    vowelBalancePenalty: 3,       // Maintain playable rack
+    sTileValue: 5,                // S tiles valuable for hooks
+    endgameAggression: 5          // Prioritize points when bag is empty
   };
 }
 
