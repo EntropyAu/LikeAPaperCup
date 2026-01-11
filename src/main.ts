@@ -5,7 +5,7 @@ import { createEmptyBoard, setTile, BOARD_SIZE } from './board';
 import { getDictionary } from './dictionary';
 import { findAllMoves } from './solver';
 import { getLetterValue, TILE_COUNTS } from './scoring';
-import { applyStrategicScoring, getDefaultWeights, trackTiles } from './strategy';
+import { applyStrategicScoring, getDefaultWeights, trackTiles, generateSwapMove } from './strategy';
 import { processImage, type ProcessingProgress } from './imageProcessor';
 
 // Local storage keys
@@ -481,15 +481,33 @@ function findMove() {
     const dictionary = getDictionary();
     const moves = findAllMoves(dictionary, board, hand);
 
+    // Apply strategic scoring and re-sort moves
+    if (moves.length > 0) {
+      applyStrategicScoring(moves, hand, board, strategyWeights);
+    }
+
+    // Check if we should suggest a swap
+    const bestPlayScore = moves.length > 0 ? (moves[0].strategicScore ?? moves[0].score) : 0;
+    const swapMove = generateSwapMove(hand, board, bestPlayScore);
+
+    if (swapMove) {
+      // Insert swap move in correct position based on strategic score
+      const insertIdx = moves.findIndex(m =>
+        (m.strategicScore ?? m.score) < (swapMove.strategicScore ?? 0)
+      );
+      if (insertIdx === -1) {
+        moves.push(swapMove);
+      } else {
+        moves.splice(insertIdx, 0, swapMove);
+      }
+    }
+
     if (moves.length === 0) {
       setStatus('No valid moves found.');
       resultElement.textContent = 'No moves available with current hand and board.';
       topMovesElement.innerHTML = '';
       return;
     }
-
-    // Apply strategic scoring and re-sort moves
-    applyStrategicScoring(moves, hand, board, strategyWeights);
 
     // Display best move
     currentMove = moves[0];
@@ -498,7 +516,9 @@ function findMove() {
     // Display top 10 moves
     displayTopMoves(moves.slice(0, 10));
 
-    setStatus(`Found ${moves.length} possible moves.`);
+    const playCount = moves.filter(m => m.moveType === 'play').length;
+    const hasSwap = moves.some(m => m.moveType === 'swap');
+    setStatus(`Found ${playCount} possible moves${hasSwap ? ' + swap option' : ''}.`);
     renderBoard();
   }, 10);
 }
@@ -610,28 +630,47 @@ function generateMovePreview(move: Move): string {
 
 // Display a move
 function displayMove(move: Move) {
-  const direction = move.direction === Direction.Horizontal ? 'horizontal' : 'vertical';
-  const position = `Row ${move.startPosition.row + 1}, Col ${move.startPosition.col + 1}`;
+  let html: string;
 
-  let html = `<strong>Best Move: ${move.mainWord}</strong><br>`;
+  if (move.moveType === 'swap') {
+    // Display swap move
+    const tilesToSwap = move.tilesToSwap || [];
+    const tileLetters = tilesToSwap.map(t => t.letter).join(', ');
 
-  // Show strategic score with raw score if different
-  const strategicScore = move.strategicScore ?? move.score;
-  if (strategicScore !== move.score) {
-    html += `Score: <strong>${Math.round(strategicScore)}</strong> pts (raw: ${move.score})<br>`;
+    html = `<strong>Recommendation: Swap Tiles</strong><br>`;
+    html += `Swap: <strong>${tileLetters}</strong> (${tilesToSwap.length} tiles)<br>`;
+    html += `Strategic value: ${Math.round(move.strategicScore ?? 0)} pts<br>`;
+
+    if (move.crossWords.length > 0) {
+      html += `<br>Rack issues: ${move.crossWords.join(', ')}`;
+    }
+
+    html += `<br><br><em>Exchange these tiles in your game, then update your hand.</em>`;
   } else {
-    html += `Score: <strong>${move.score}</strong> points<br>`;
+    // Display word play move
+    const direction = move.direction === Direction.Horizontal ? 'horizontal' : 'vertical';
+    const position = `Row ${move.startPosition.row + 1}, Col ${move.startPosition.col + 1}`;
+
+    html = `<strong>Best Move: ${move.mainWord}</strong><br>`;
+
+    // Show strategic score with raw score if different
+    const strategicScore = move.strategicScore ?? move.score;
+    if (strategicScore !== move.score) {
+      html += `Score: <strong>${Math.round(strategicScore)}</strong> pts (raw: ${move.score})<br>`;
+    } else {
+      html += `Score: <strong>${move.score}</strong> points<br>`;
+    }
+
+    html += `Position: ${position} (${direction})<br>`;
+    html += `Tiles to place: ${move.tiles.map(t => t.tile.isBlank ? `(${t.tile.letter})` : t.tile.letter).join(', ')}`;
+
+    if (move.crossWords.length > 0) {
+      html += `<br>Cross words: ${move.crossWords.join(', ')}`;
+    }
+
+    // Add mini-board preview
+    html += generateMovePreview(move);
   }
-
-  html += `Position: ${position} (${direction})<br>`;
-  html += `Tiles to place: ${move.tiles.map(t => t.tile.isBlank ? `(${t.tile.letter})` : t.tile.letter).join(', ')}`;
-
-  if (move.crossWords.length > 0) {
-    html += `<br>Cross words: ${move.crossWords.join(', ')}`;
-  }
-
-  // Add mini-board preview
-  html += generateMovePreview(move);
 
   resultElement.innerHTML = html;
 }
@@ -648,27 +687,50 @@ function displayTopMoves(moves: Move[]) {
     card.className = 'move-card';
     if (index === 0) card.classList.add('selected');
 
-    const strategicScore = move.strategicScore ?? move.score;
-    let scoreHtml: string;
-    if (strategicScore !== move.score) {
-      scoreHtml = `${Math.round(strategicScore)} pts <span style="opacity:0.6">(${move.score})</span>`;
+    if (move.moveType === 'swap') {
+      // Swap move card
+      card.classList.add('swap-card');
+
+      const tilesToSwap = move.tilesToSwap || [];
+      const tileLetters = tilesToSwap.map(t => t.letter).join(', ');
+
+      const headerHtml = `
+        <div class="move-card-header">
+          <div class="move-card-word">SWAP</div>
+          <div class="move-card-score">${Math.round(move.strategicScore ?? 0)} pts</div>
+          <div class="move-card-crosswords">${tileLetters}</div>
+        </div>
+      `;
+
+      const issuesHtml = move.crossWords.length > 0
+        ? `<div class="swap-issues">${move.crossWords.join(', ')}</div>`
+        : '';
+
+      card.innerHTML = headerHtml + issuesHtml;
     } else {
-      scoreHtml = `${move.score} pts`;
+      // Word play card
+      const strategicScore = move.strategicScore ?? move.score;
+      let scoreHtml: string;
+      if (strategicScore !== move.score) {
+        scoreHtml = `${Math.round(strategicScore)} pts <span style="opacity:0.6">(${move.score})</span>`;
+      } else {
+        scoreHtml = `${move.score} pts`;
+      }
+
+      let headerHtml = `
+        <div class="move-card-header">
+          <div class="move-card-word">${move.mainWord}</div>
+          <div class="move-card-score">${scoreHtml}</div>
+      `;
+
+      if (move.crossWords.length > 0) {
+        headerHtml += `<div class="move-card-crosswords">+ ${move.crossWords.join(', ')}</div>`;
+      }
+      headerHtml += '</div>';
+
+      const preview = generateMovePreview(move);
+      card.innerHTML = headerHtml + preview;
     }
-
-    let headerHtml = `
-      <div class="move-card-header">
-        <div class="move-card-word">${move.mainWord}</div>
-        <div class="move-card-score">${scoreHtml}</div>
-    `;
-
-    if (move.crossWords.length > 0) {
-      headerHtml += `<div class="move-card-crosswords">+ ${move.crossWords.join(', ')}</div>`;
-    }
-    headerHtml += '</div>';
-
-    const preview = generateMovePreview(move);
-    card.innerHTML = headerHtml + preview;
 
     card.addEventListener('click', () => {
       // Update selected state
@@ -702,6 +764,12 @@ function clearBoard() {
 // Apply suggested move to board
 function applyMove() {
   if (!currentMove) return;
+
+  if (currentMove.moveType === 'swap') {
+    // Can't apply swap to board - just inform the user
+    setStatus('Swap these tiles in your game, then update your hand here.');
+    return;
+  }
 
   for (const pt of currentMove.tiles) {
     setTile(board, pt.position, pt.tile);

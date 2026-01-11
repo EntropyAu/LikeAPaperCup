@@ -490,6 +490,7 @@ export class AppelJacobsonSolver {
     }
 
     const move: Move = {
+      moveType: 'play',
       tiles: placedTiles,
       direction,
       mainWord: scoreResult.mainWord,

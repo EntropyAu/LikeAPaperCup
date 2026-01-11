@@ -42,15 +42,20 @@ export interface PlacedTile {
   tile: Tile;
 }
 
-// A complete move
+// Move type discriminator
+export type MoveType = 'play' | 'swap';
+
+// A complete move (word play or tile swap)
 export interface Move {
-  tiles: PlacedTile[];        // Tiles being placed
+  moveType: MoveType;           // 'play' for word placement, 'swap' for tile exchange
+  tiles: PlacedTile[];          // Tiles being placed (empty for swap)
   direction: Direction;
-  mainWord: string;           // The main word formed
-  crossWords: string[];       // Any cross words formed
-  score: number;
-  strategicScore?: number;    // Score after applying strategic adjustments
-  startPosition: Position;    // Where the main word starts
+  mainWord: string;             // The main word formed (empty for swap)
+  crossWords: string[];         // Any cross words formed (empty for swap)
+  score: number;                // Points scored (0 for swap)
+  strategicScore?: number;      // Score after applying strategic adjustments
+  startPosition: Position;      // Where the main word starts
+  tilesToSwap?: Tile[];         // For swap moves: tiles to exchange
 }
 
 // Board state

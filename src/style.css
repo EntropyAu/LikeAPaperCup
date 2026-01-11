@@ -443,6 +443,38 @@ button {
   margin-top: 2px;
 }
 
+/* Swap move card styling */
+.move-card.swap-card {
+  background: linear-gradient(135deg, #fff5e6 0%, #ffe4cc 100%);
+  border-color: #e67e22;
+}
+
+.move-card.swap-card:hover {
+  border-color: #d35400;
+}
+
+.move-card.swap-card.selected {
+  border-color: #e67e22;
+  box-shadow: 0 0 0 2px rgba(230, 126, 34, 0.3);
+}
+
+.move-card.swap-card .move-card-word {
+  color: #d35400;
+}
+
+.move-card.swap-card .move-card-score {
+  color: #e67e22;
+}
+
+.swap-issues {
+  font-size: 0.75rem;
+  color: #a04000;
+  padding: 8px;
+  background: rgba(230, 126, 34, 0.1);
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
 /* Mini-board preview for moves */
 .move-preview {
   display: grid;

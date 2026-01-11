@@ -1,5 +1,5 @@
 import { BonusType } from './types';
-import type { BoardState, Move, Hand, Position, StrategyWeights, TileTrackingInfo } from './types';
+import type { BoardState, Move, Hand, Position, StrategyWeights, TileTrackingInfo, Tile } from './types';
 import { getBonus, getTile, isValidPosition, BOARD_SIZE } from './board';
 import { getLetterValue, TILE_COUNTS } from './scoring';
 
@@ -265,21 +265,6 @@ function calculateSTilePenalty(move: Move, board: BoardState, hand: Hand, weight
   return -stilesUsed * weights.sTileValue * scarcityFactor;
 }
 
-// Calculate endgame aggression bonus
-// In endgame, prioritize high scores over tile retention
-function calculateEndgameBonus(move: Move, board: BoardState, hand: Hand, weights: StrategyWeights): number {
-  if (weights.endgameAggression === 0) return 0;
-
-  const tracking = trackTiles(board, hand);
-
-  // Only applies in endgame (7 or fewer tiles unseen)
-  if (!isEndgame(tracking)) return 0;
-
-  // In endgame, boost the raw score to encourage aggressive plays
-  // This offsets conservative penalties from other strategies
-  return move.score * (weights.endgameAggression / 10);
-}
-
 // Calculate the strategic score for a move
 export function calculateStrategicScore(
   move: Move,
@@ -287,16 +272,29 @@ export function calculateStrategicScore(
   board: BoardState,
   weights: StrategyWeights
 ): number {
+  const tracking = trackTiles(board, hand);
+  const inEndgame = isEndgame(tracking);
+
+  // In endgame, most tile-retention strategies don't apply
+  // Focus on raw scoring and maybe light defensive play
+  if (inEndgame) {
+    // Only apply hotspot penalty (still don't want to set up opponent for final moves)
+    // but at reduced weight, and add endgame aggression bonus
+    const hotspotPenalty = calculateHotspotPenalty(move, board, weights) * 0.5;
+    const endgameBonus = move.score * (weights.endgameAggression / 10);
+    return move.score + hotspotPenalty + endgameBonus;
+  }
+
+  // Normal game: apply all strategies
   const blankPenalty = calculateBlankPenalty(move, weights);
   const quPenalty = calculateQuPenalty(move, hand, weights);
   const bonusProtection = calculateBonusProtection(move, board, weights);
   const hotspotPenalty = calculateHotspotPenalty(move, board, weights);
   const vowelPenalty = calculateVowelBalancePenalty(move, hand, weights);
   const sTilePenalty = calculateSTilePenalty(move, board, hand, weights);
-  const endgameBonus = calculateEndgameBonus(move, board, hand, weights);
 
   return move.score + blankPenalty + quPenalty + bonusProtection + hotspotPenalty +
-         vowelPenalty + sTilePenalty + endgameBonus;
+         vowelPenalty + sTilePenalty;
 }
 
 // Apply strategic scoring to all moves and sort by strategic score
@@ -398,4 +396,214 @@ export function getStilesRemaining(tracking: TileTrackingInfo): number {
 // Check if blanks are still available
 export function getBlanksRemaining(tracking: TileTrackingInfo): number {
   return getUnseenCount(tracking, 'BLANK');
+}
+
+// =============================================================================
+// Swap Move Generation
+// =============================================================================
+
+const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
+
+// Evaluate how problematic a rack is (higher = worse, more reason to swap)
+function evaluateRackProblems(hand: Hand): { score: number; issues: string[] } {
+  const issues: string[] = [];
+  let score = 0;
+
+  // Count letters
+  const letterCounts: Record<string, number> = {};
+  let vowelCount = 0;
+  let consonantCount = 0;
+  let blankCount = 0;
+
+  for (const tile of hand) {
+    if (tile.isBlank) {
+      blankCount++;
+      continue;
+    }
+    const letter = tile.letter;
+    letterCounts[letter] = (letterCounts[letter] || 0) + 1;
+    if (VOWELS.has(letter)) {
+      vowelCount++;
+    } else {
+      consonantCount++;
+    }
+  }
+
+  // Check for Q without U
+  if (letterCounts['Q'] && !letterCounts['U']) {
+    score += 15;
+    issues.push('Q without U');
+  }
+
+  // Check for too many vowels (4+)
+  if (vowelCount >= 4) {
+    score += (vowelCount - 3) * 5;
+    issues.push(`${vowelCount} vowels`);
+  }
+
+  // Check for too many consonants (5+)
+  if (consonantCount >= 5) {
+    score += (consonantCount - 4) * 4;
+    issues.push(`${consonantCount} consonants`);
+  }
+
+  // Check for duplicates (3+ of same letter)
+  for (const [letter, count] of Object.entries(letterCounts)) {
+    if (count >= 3) {
+      score += (count - 2) * 6;
+      issues.push(`${count}x ${letter}`);
+    }
+  }
+
+  // V is the hardest consonant to use
+  if (letterCounts['V'] && letterCounts['V'] >= 1) {
+    // Only penalize V if rack is already troubled
+    if (score > 0) {
+      score += 3;
+      issues.push('V tile');
+    }
+  }
+
+  // W is also difficult
+  if (letterCounts['W'] && letterCounts['W'] >= 2) {
+    score += 4;
+    issues.push(`${letterCounts['W']}x W`);
+  }
+
+  return { score, issues };
+}
+
+// Select which tiles to swap from a problematic rack
+function selectTilesToSwap(hand: Hand): Tile[] {
+  const toSwap: Tile[] = [];
+
+  // Count letters
+  const letterCounts: Record<string, number> = {};
+  let vowelCount = 0;
+
+  for (const tile of hand) {
+    if (tile.isBlank) continue;
+    const letter = tile.letter;
+    letterCounts[letter] = (letterCounts[letter] || 0) + 1;
+    if (VOWELS.has(letter)) vowelCount++;
+  }
+
+  // Create a working copy to track what we've decided to swap
+  const swapCounts: Record<string, number> = {};
+
+  // Priority 1: Q without U
+  if (letterCounts['Q'] && !letterCounts['U']) {
+    swapCounts['Q'] = 1;
+  }
+
+  // Priority 2: Duplicate vowels beyond 2
+  for (const vowel of ['A', 'E', 'I', 'O', 'U']) {
+    const count = letterCounts[vowel] || 0;
+    if (count > 2) {
+      swapCounts[vowel] = (swapCounts[vowel] || 0) + (count - 2);
+    }
+  }
+
+  // Priority 3: V tiles (keep max 1 if rack is troubled)
+  if ((letterCounts['V'] || 0) > 1) {
+    swapCounts['V'] = (letterCounts['V'] || 0) - 1;
+  }
+
+  // Priority 4: Excess vowels if still > 3 after duplicates
+  const remainingVowels = vowelCount - Object.entries(swapCounts)
+    .filter(([l]) => VOWELS.has(l))
+    .reduce((sum, [, c]) => sum + c, 0);
+
+  if (remainingVowels > 3) {
+    // Swap weakest vowels first: U, then O, then A
+    for (const vowel of ['U', 'O', 'A']) {
+      const available = (letterCounts[vowel] || 0) - (swapCounts[vowel] || 0);
+      if (available > 0 && remainingVowels - (swapCounts[vowel] || 0) > 3) {
+        swapCounts[vowel] = (swapCounts[vowel] || 0) + 1;
+      }
+    }
+  }
+
+  // Priority 5: Duplicate consonants beyond 2
+  for (const [letter, count] of Object.entries(letterCounts)) {
+    if (VOWELS.has(letter)) continue;
+    if (letter === 'S') continue; // Never swap S
+    if (count > 2) {
+      swapCounts[letter] = (swapCounts[letter] || 0) + (count - 2);
+    }
+  }
+
+  // Convert swapCounts to actual tiles
+  const usedFromHand: Set<number> = new Set();
+
+  for (const [letter, count] of Object.entries(swapCounts)) {
+    let swapped = 0;
+    for (let i = 0; i < hand.length && swapped < count; i++) {
+      if (usedFromHand.has(i)) continue;
+      const tile = hand[i];
+      if (!tile.isBlank && tile.letter === letter) {
+        toSwap.push(tile);
+        usedFromHand.add(i);
+        swapped++;
+      }
+    }
+  }
+
+  return toSwap;
+}
+
+// Generate a swap move if conditions warrant it
+export function generateSwapMove(
+  hand: Hand,
+  board: BoardState,
+  bestPlayScore: number
+): Move | null {
+  const tracking = trackTiles(board, hand);
+
+  // Can't swap in endgame (need 7+ tiles in bag)
+  if (tracking.totalUnseen < 7) {
+    return null;
+  }
+
+  // Don't suggest swap if good plays available
+  if (bestPlayScore >= 20) {
+    return null;
+  }
+
+  // Evaluate rack problems
+  const { score: problemScore, issues } = evaluateRackProblems(hand);
+
+  // Need significant rack problems to suggest swap
+  // Lower threshold if best play is very weak
+  const threshold = bestPlayScore < 10 ? 8 : 12;
+
+  if (problemScore < threshold) {
+    return null;
+  }
+
+  // Select tiles to swap
+  const tilesToSwap = selectTilesToSwap(hand);
+
+  if (tilesToSwap.length === 0) {
+    return null;
+  }
+
+  // Calculate strategic score for the swap
+  // Base value represents expected improvement from fresh tiles
+  // Higher problem score = more value in swapping
+  const swapValue = 15 + Math.min(problemScore / 2, 10);
+
+  const swapMove: Move = {
+    moveType: 'swap',
+    tiles: [],
+    direction: 'horizontal' as const,
+    mainWord: `SWAP ${tilesToSwap.length}`,
+    crossWords: issues,
+    score: 0,
+    strategicScore: swapValue,
+    startPosition: { row: 0, col: 0 },
+    tilesToSwap
+  };
+
+  return swapMove;
 }
