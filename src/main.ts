@@ -413,12 +413,11 @@ function handleKeyDown(event: KeyboardEvent) {
     setTile(board, selectedCell, { letter: key, isBlank: false });
     saveBoard();
 
-    // Move selection to next cell
+    // Move selection to next cell (move right, or down if at right edge)
     if (selectedCell.col < BOARD_SIZE - 1) {
       selectedCell.col++;
     } else if (selectedCell.row < BOARD_SIZE - 1) {
       selectedCell.row++;
-      selectedCell.col = 0;
     }
     renderBoard();
   } else if (key === 'ARROWUP' && selectedCell.row > 0) {
