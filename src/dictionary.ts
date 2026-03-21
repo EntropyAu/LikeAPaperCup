@@ -1,8 +1,8 @@
-import type { TrieNode } from './types';
+import type { TrieNode } from "./types";
 
 export class Dictionary {
   private root: TrieNode;
-  private loaded: boolean = false;
+  private loaded = false;
 
   constructor() {
     this.root = this.createNode();
@@ -11,7 +11,7 @@ export class Dictionary {
   private createNode(): TrieNode {
     return {
       children: new Map(),
-      isWord: false
+      isWord: false,
     };
   }
 
@@ -22,7 +22,7 @@ export class Dictionary {
         throw new Error(`Failed to load dictionary: ${response.statusText}`);
       }
       const text = await response.text();
-      const words = text.split(/\r?\n/).filter(word => word.trim().length > 0);
+      const words = text.split(/\r?\n/).filter((word) => word.trim().length > 0);
 
       for (const word of words) {
         this.addWord(word.toUpperCase().trim());
@@ -31,7 +31,7 @@ export class Dictionary {
       this.loaded = true;
       console.log(`Dictionary loaded with ${words.length} words`);
     } catch (error) {
-      console.error('Error loading dictionary:', error);
+      console.error("Error loading dictionary:", error);
       throw error;
     }
   }

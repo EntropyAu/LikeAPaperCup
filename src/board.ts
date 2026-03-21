@@ -1,5 +1,5 @@
-import { BonusType } from './types';
-import type { BoardState, Cell, Tile, Position } from './types';
+import type { BoardState, Cell, Position, Tile } from "./types";
+import { BonusType } from "./types";
 
 const BOARD_SIZE = 15;
 
@@ -7,45 +7,71 @@ const BOARD_SIZE = 15;
 // Positions are 0-indexed (row, col)
 // Board has 180° rotational symmetry
 const TRIPLE_WORD: [number, number][] = [
-  [0, 3], [0, 11],
-  [3, 0], [3, 14],
-  [11, 0], [11, 14],
-  [14, 3], [14, 11]
+  [0, 3],
+  [0, 11],
+  [3, 0],
+  [3, 14],
+  [11, 0],
+  [11, 14],
+  [14, 3],
+  [14, 11],
 ];
 
 const DOUBLE_WORD: [number, number][] = [
-  [1, 1], [1, 13],
+  [1, 1],
+  [1, 13],
   [3, 7],
-  [7, 3], [7, 11],
+  [7, 3],
+  [7, 11],
   [11, 7],
-  [13, 1], [13, 13]
+  [13, 1],
+  [13, 13],
 ];
 
 const TRIPLE_LETTER: [number, number][] = [
-  [0, 0], [0, 14],
-  [1, 6], [1, 8],
-  [4, 5], [4, 9],
-  [5, 4], [5, 10],
-  [6, 1], [6, 13],
-  [8, 1], [8, 13],
-  [9, 4], [9, 10],
-  [10, 5], [10, 9],
-  [13, 6], [13, 8],
-  [14, 0], [14, 14]
+  [0, 0],
+  [0, 14],
+  [1, 6],
+  [1, 8],
+  [4, 5],
+  [4, 9],
+  [5, 4],
+  [5, 10],
+  [6, 1],
+  [6, 13],
+  [8, 1],
+  [8, 13],
+  [9, 4],
+  [9, 10],
+  [10, 5],
+  [10, 9],
+  [13, 6],
+  [13, 8],
+  [14, 0],
+  [14, 14],
 ];
 
 const DOUBLE_LETTER: [number, number][] = [
   [0, 7],
-  [2, 4], [2, 10],
-  [3, 3], [3, 11],
-  [4, 2], [4, 12],
+  [2, 4],
+  [2, 10],
+  [3, 3],
+  [3, 11],
+  [4, 2],
+  [4, 12],
   [5, 7],
-  [7, 0], [7, 5], [7, 9], [7, 14],
+  [7, 0],
+  [7, 5],
+  [7, 9],
+  [7, 14],
   [9, 7],
-  [10, 2], [10, 12],
-  [11, 3], [11, 11],
-  [12, 4], [12, 10],
-  [14, 7]
+  [10, 2],
+  [10, 12],
+  [11, 3],
+  [11, 11],
+  [12, 4],
+  [12, 10],
+  [14, 7],
 ];
 
 function getBonusType(row: number, col: number): BonusType {
@@ -78,7 +104,7 @@ export function createEmptyBoard(): BoardState {
     for (let col = 0; col < BOARD_SIZE; col++) {
       cells[row][col] = {
         tile: null,
-        bonus: getBonusType(row, col)
+        bonus: getBonusType(row, col),
       };
     }
   }
@@ -133,7 +159,7 @@ export function cloneBoard(board: BoardState): BoardState {
       const cell = board.cells[row][col];
       cells[row][col] = {
         tile: cell.tile ? { ...cell.tile } : null,
-        bonus: cell.bonus
+        bonus: cell.bonus,
       };
     }
   }

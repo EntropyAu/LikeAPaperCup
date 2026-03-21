@@ -1,9 +1,9 @@
-import Tesseract from 'tesseract.js';
-import type { Tile } from './types';
-import { BOARD_SIZE } from './board';
+import Tesseract from "tesseract.js";
+import { BOARD_SIZE } from "./board";
+import type { Tile } from "./types";
 
 export interface ProcessingProgress {
-  stage: 'loading' | 'detecting' | 'extracting' | 'recognizing' | 'complete';
+  stage: "loading" | "detecting" | "extracting" | "recognizing" | "complete";
   progress: number; // 0-100
   message: string;
 }
@@ -20,9 +20,9 @@ interface GridBounds {
 
 // Color detection thresholds for blue tiles
 const BLUE_TILE_THRESHOLDS = {
-  minBlue: 150,    // Minimum blue channel
-  maxRed: 150,     // Maximum red channel for blue tiles
-  maxGreen: 150,   // Maximum green channel for blue tiles
+  minBlue: 150, // Minimum blue channel
+  maxRed: 150, // Maximum red channel for blue tiles
+  maxGreen: 150, // Maximum green channel for blue tiles
   minSaturation: 0.3, // Minimum color saturation
 };
 
@@ -60,7 +60,10 @@ function detectGrid(imageData: ImageData): GridBounds | null {
   const { data, width, height } = imageData;
 
   // Find blue tile regions to locate the board
-  let minX = width, maxX = 0, minY = height, maxY = 0;
+  let minX = width,
+    maxX = 0,
+    minY = height,
+    maxY = 0;
   let bluePixelCount = 0;
 
   for (let y = 0; y < height; y++) {
@@ -108,7 +111,7 @@ function findGridBoundaries(
   hintMinY: number,
   hintMaxX: number,
   hintMaxY: number,
-  hintCellSize: number
+  hintCellSize: number,
 ): GridBounds | null {
   const { data, width, height } = imageData;
 
@@ -136,9 +139,11 @@ function findGridBoundaries(
   const threshold = (searchMaxY - searchMinY) * 0.3;
   const verticalLines: number[] = [];
   for (let i = 1; i < verticalLineCounts.length - 1; i++) {
-    if (verticalLineCounts[i] > threshold &&
-        verticalLineCounts[i] >= verticalLineCounts[i - 1] &&
-        verticalLineCounts[i] >= verticalLineCounts[i + 1]) {
+    if (
+      verticalLineCounts[i] > threshold &&
+      verticalLineCounts[i] >= verticalLineCounts[i - 1] &&
+      verticalLineCounts[i] >= verticalLineCounts[i + 1]
+    ) {
       verticalLines.push(searchMinX + i);
     }
   }
@@ -177,7 +182,7 @@ function findGridBoundaries(
             y: gridY,
             width: gridWidth,
             height: cellSize * BOARD_SIZE,
-            cellSize
+            cellSize,
           };
         }
       }
@@ -193,7 +198,7 @@ function findGridBoundaries(
     y: Math.max(0, hintMinY - padding),
     width: cellSize * BOARD_SIZE,
     height: cellSize * BOARD_SIZE,
-    cellSize
+    cellSize,
   };
 }
 
@@ -206,7 +211,7 @@ function findHorizontalGridStart(
   maxX: number,
   searchMinY: number,
   searchMaxY: number,
-  cellSize: number
+  cellSize: number,
 ): number | null {
   const { data, width } = imageData;
 
@@ -258,12 +263,7 @@ function detectGridByLines(imageData: ImageData): GridBounds | null {
 /**
  * Check if a cell contains a blue tile
  */
-function cellHasTile(
-  imageData: ImageData,
-  gridBounds: GridBounds,
-  row: number,
-  col: number
-): boolean {
+function cellHasTile(imageData: ImageData, gridBounds: GridBounds, row: number, col: number): boolean {
   const { data, width } = imageData;
   const { x, y, cellSize } = gridBounds;
 
@@ -287,7 +287,7 @@ function cellHasTile(
     }
   }
 
-  return totalCount > 0 && (blueCount / totalCount) > 0.3;
+  return totalCount > 0 && blueCount / totalCount > 0.3;
 }
 
 /**
@@ -298,12 +298,12 @@ function extractCellImage(
   _ctx: CanvasRenderingContext2D,
   gridBounds: GridBounds,
   row: number,
-  col: number
+  col: number,
 ): HTMLCanvasElement {
   const { x, y, cellSize } = gridBounds;
 
-  const cellCanvas = document.createElement('canvas');
-  const cellCtx = cellCanvas.getContext('2d')!;
+  const cellCanvas = document.createElement("canvas");
+  const cellCtx = cellCanvas.getContext("2d")!;
 
   // Make cell image larger for better OCR
   const scale = 3;
@@ -323,7 +323,7 @@ function extractCellImage(
     0,
     0,
     innerSize * scale,
-    innerSize * scale
+    innerSize * scale,
   );
 
   // Preprocess for better OCR: increase contrast, convert to grayscale
@@ -358,9 +358,9 @@ let tesseractWorker: Tesseract.Worker | null = null;
 
 async function getTesseractWorker(): Promise<Tesseract.Worker> {
   if (!tesseractWorker) {
-    tesseractWorker = await Tesseract.createWorker('eng');
+    tesseractWorker = await Tesseract.createWorker("eng");
     await tesseractWorker.setParameters({
-      tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
       tessedit_pageseg_mode: Tesseract.PSM.SINGLE_CHAR,
     });
   }
@@ -379,7 +379,7 @@ async function recognizeLetter(cellCanvas: HTMLCanvasElement): Promise<string | 
 
     // Return first valid letter found
     for (const char of text) {
-      if (char >= 'A' && char <= 'Z') {
+      if (char >= "A" && char <= "Z") {
         return char;
       }
     }
@@ -393,24 +393,21 @@ async function recognizeLetter(cellCanvas: HTMLCanvasElement): Promise<string | 
 /**
  * Process an uploaded image and extract the board state
  */
-export async function processImage(
-  file: File | Blob,
-  onProgress?: ProgressCallback
-): Promise<(Tile | null)[][]> {
-  const report = (stage: ProcessingProgress['stage'], progress: number, message: string) => {
+export async function processImage(file: File | Blob, onProgress?: ProgressCallback): Promise<(Tile | null)[][]> {
+  const report = (stage: ProcessingProgress["stage"], progress: number, message: string) => {
     onProgress?.({ stage, progress, message });
   };
 
-  report('loading', 0, 'Loading image...');
+  report("loading", 0, "Loading image...");
 
   // Load image
   const img = await loadImage(file);
 
-  report('detecting', 10, 'Detecting game board...');
+  report("detecting", 10, "Detecting game board...");
 
   // Create canvas and draw image
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
   canvas.width = img.width;
   canvas.height = img.height;
   ctx.drawImage(img, 0, 0);
@@ -422,10 +419,10 @@ export async function processImage(
   const gridBounds = detectGrid(imageData);
 
   if (!gridBounds) {
-    throw new Error('Could not detect game board in image. Make sure the board is visible.');
+    throw new Error("Could not detect game board in image. Make sure the board is visible.");
   }
 
-  report('extracting', 20, 'Extracting tiles...');
+  report("extracting", 20, "Extracting tiles...");
 
   // Initialize result board
   const result: (Tile | null)[][] = Array(BOARD_SIZE)
@@ -445,11 +442,11 @@ export async function processImage(
   }
 
   if (cellsWithTiles.length === 0) {
-    report('complete', 100, 'No tiles detected on board.');
+    report("complete", 100, "No tiles detected on board.");
     return result;
   }
 
-  report('recognizing', 30, `Recognizing ${cellsWithTiles.length} tiles...`);
+  report("recognizing", 30, `Recognizing ${cellsWithTiles.length} tiles...`);
 
   // Process tiles in batches for progress reporting
   const batchSize = 5;
@@ -462,14 +459,18 @@ export async function processImage(
         if (letter) {
           result[row][col] = { letter, isBlank: false };
         }
-      })
+      }),
     );
 
     const progress = 30 + ((i + batch.length) / cellsWithTiles.length) * 65;
-    report('recognizing', progress, `Recognized ${Math.min(i + batchSize, cellsWithTiles.length)}/${cellsWithTiles.length} tiles...`);
+    report(
+      "recognizing",
+      progress,
+      `Recognized ${Math.min(i + batchSize, cellsWithTiles.length)}/${cellsWithTiles.length} tiles...`,
+    );
   }
 
-  report('complete', 100, 'Board recognition complete!');
+  report("complete", 100, "Board recognition complete!");
 
   return result;
 }
@@ -489,7 +490,7 @@ function loadImage(file: File | Blob): Promise<HTMLImageElement> {
 
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Failed to load image'));
+      reject(new Error("Failed to load image"));
     };
 
     img.src = url;

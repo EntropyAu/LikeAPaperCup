@@ -1,20 +1,66 @@
-import { Direction, BonusType } from './types';
-import type { BoardState, Position, PlacedTile, Tile } from './types';
-import { getBonus, getTile, isValidPosition } from './board';
+import { getBonus, getTile, isValidPosition } from "./board";
+import type { BoardState, PlacedTile, Position, Tile } from "./types";
+import { BonusType, Direction } from "./types";
 
 // NYT Crossplay letter values
 const LETTER_VALUES: Record<string, number> = {
-  A: 1, B: 4, C: 3, D: 2, E: 1, F: 4, G: 4, H: 3, I: 1, J: 10, K: 6,
-  L: 2, M: 3, N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 2, V: 6,
-  W: 5, X: 8, Y: 4, Z: 10
+  A: 1,
+  B: 4,
+  C: 3,
+  D: 2,
+  E: 1,
+  F: 4,
+  G: 4,
+  H: 3,
+  I: 1,
+  J: 10,
+  K: 6,
+  L: 2,
+  M: 3,
+  N: 1,
+  O: 1,
+  P: 3,
+  Q: 10,
+  R: 1,
+  S: 1,
+  T: 1,
+  U: 2,
+  V: 6,
+  W: 5,
+  X: 8,
+  Y: 4,
+  Z: 10,
 };
 
 // NYT Crossplay tile distribution (100 tiles total)
 export const TILE_COUNTS: Record<string, number> = {
   BLANK: 3,
-  A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 3, I: 8, J: 1, K: 1,
-  L: 4, M: 2, N: 5, O: 8, P: 2, Q: 1, R: 6, S: 5, T: 6, U: 3, V: 2,
-  W: 2, X: 1, Y: 2, Z: 1
+  A: 9,
+  B: 2,
+  C: 2,
+  D: 4,
+  E: 12,
+  F: 2,
+  G: 3,
+  H: 3,
+  I: 8,
+  J: 1,
+  K: 1,
+  L: 4,
+  M: 2,
+  N: 5,
+  O: 8,
+  P: 2,
+  Q: 1,
+  R: 6,
+  S: 5,
+  T: 6,
+  U: 3,
+  V: 2,
+  W: 2,
+  X: 1,
+  Y: 2,
+  Z: 1,
 };
 
 // Bingo bonus for using all 7 tiles (Crossplay uses 30)
@@ -38,11 +84,11 @@ export function calculateWordScore(
   board: BoardState,
   wordStart: Position,
   direction: Direction,
-  placedPositions: Set<string>
+  placedPositions: Set<string>,
 ): { word: string; score: number } {
   let score = 0;
   let wordMultiplier = 1;
-  let word = '';
+  let word = "";
 
   const dRow = direction === Direction.Vertical ? 1 : 0;
   const dCol = direction === Direction.Horizontal ? 1 : 0;
@@ -89,7 +135,7 @@ export function calculateWordScore(
 export function calculateMoveScore(
   board: BoardState,
   placedTiles: PlacedTile[],
-  direction: Direction
+  direction: Direction,
 ): { mainWord: string; crossWords: string[]; totalScore: number } {
   // Create a temporary board with the placed tiles
   const tempBoard = JSON.parse(JSON.stringify(board)) as BoardState;
@@ -129,7 +175,7 @@ export function calculateMoveScore(
   return {
     mainWord: mainWordResult.word,
     crossWords,
-    totalScore
+    totalScore,
   };
 }
 
@@ -153,7 +199,7 @@ function findWordStart(board: BoardState, pos: Position, direction: Direction): 
 
 // Get the word formed starting at a position in a direction
 export function getWordAt(board: BoardState, start: Position, direction: Direction): string {
-  let word = '';
+  let word = "";
   const dRow = direction === Direction.Vertical ? 1 : 0;
   const dCol = direction === Direction.Horizontal ? 1 : 0;
 

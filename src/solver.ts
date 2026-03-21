@@ -3,13 +3,13 @@
 // Based on "The World's Fastest Scrabble Program" by Appel & Jacobson (1988)
 // =============================================================================
 
-import { Direction } from './types';
-import type { BoardState, Position, Move, PlacedTile, Hand, TrieNode } from './types';
-import { getTile, isValidPosition, isBoardEmpty, BOARD_SIZE } from './board';
-import { Dictionary } from './dictionary';
-import { calculateMoveScore } from './scoring';
+import { BOARD_SIZE, getTile, isBoardEmpty, isValidPosition } from "./board";
+import type { Dictionary } from "./dictionary";
+import { calculateMoveScore } from "./scoring";
+import type { BoardState, Hand, Move, PlacedTile, Position, TrieNode } from "./types";
+import { Direction } from "./types";
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export class AppelJacobsonSolver {
   private dictionary: Dictionary;
@@ -79,14 +79,14 @@ export class AppelJacobsonSolver {
     const dCol = crossDir === Direction.Horizontal ? 1 : 0;
 
     // Find tiles before and after in cross direction
-    let before = '';
+    let before = "";
     let p = { row: pos.row - dRow, col: pos.col - dCol };
     while (isValidPosition(p) && getTile(this.board, p)) {
       before = getTile(this.board, p)!.letter + before;
       p = { row: p.row - dRow, col: p.col - dCol };
     }
 
-    let after = '';
+    let after = "";
     p = { row: pos.row + dRow, col: pos.col + dCol };
     while (isValidPosition(p) && getTile(this.board, p)) {
       after += getTile(this.board, p)!.letter;
@@ -111,7 +111,7 @@ export class AppelJacobsonSolver {
 
   // Get cross-check set for a position
   private getCrossCheck(pos: Position, direction: Direction): Set<string> {
-    const key = `${direction === Direction.Horizontal ? 'H' : 'V'}:${pos.row},${pos.col}`;
+    const key = `${direction === Direction.Horizontal ? "H" : "V"}:${pos.row},${pos.col}`;
     return this.crossCheckCache.get(key) || new Set(ALPHABET);
   }
 
@@ -121,24 +121,12 @@ export class AppelJacobsonSolver {
 
     // Try horizontal words through center
     for (let startCol = Math.max(0, center - this.hand.length + 1); startCol <= center; startCol++) {
-      this.generateFirstWord(
-        { row: center, col: startCol },
-        Direction.Horizontal,
-        [],
-        this.getHandLetterCounts(),
-        ''
-      );
+      this.generateFirstWord({ row: center, col: startCol }, Direction.Horizontal, [], this.getHandLetterCounts(), "");
     }
 
     // Try vertical words through center
     for (let startRow = Math.max(0, center - this.hand.length + 1); startRow <= center; startRow++) {
-      this.generateFirstWord(
-        { row: startRow, col: center },
-        Direction.Vertical,
-        [],
-        this.getHandLetterCounts(),
-        ''
-      );
+      this.generateFirstWord({ row: startRow, col: center }, Direction.Vertical, [], this.getHandLetterCounts(), "");
     }
   }
 
@@ -146,7 +134,7 @@ export class AppelJacobsonSolver {
   private getHandLetterCounts(): Map<string, number> {
     const counts = new Map<string, number>();
     for (const tile of this.hand) {
-      const key = tile.isBlank ? '?' : tile.letter;
+      const key = tile.isBlank ? "?" : tile.letter;
       counts.set(key, (counts.get(key) || 0) + 1);
     }
     return counts;
@@ -155,7 +143,7 @@ export class AppelJacobsonSolver {
   // Remove a tile from hand counts
   private removeTileFromHand(hand: Map<string, number>, letter: string, isBlank: boolean): Map<string, number> {
     const newHand = new Map(hand);
-    const key = isBlank ? '?' : letter;
+    const key = isBlank ? "?" : letter;
     const count = newHand.get(key) || 0;
     if (count <= 1) {
       newHand.delete(key);
@@ -170,7 +158,7 @@ export class AppelJacobsonSolver {
     if (hand.has(letter)) {
       return { has: true, useBlank: false };
     }
-    if (hand.has('?')) {
+    if (hand.has("?")) {
       return { has: true, useBlank: true };
     }
     return { has: false, useBlank: false };
@@ -182,21 +170,17 @@ export class AppelJacobsonSolver {
     direction: Direction,
     placedTiles: PlacedTile[],
     hand: Map<string, number>,
-    word: string
+    word: string,
   ): void {
     const dRow = direction === Direction.Vertical ? 1 : 0;
     const dCol = direction === Direction.Horizontal ? 1 : 0;
     const center = 7;
 
     // Check if we've passed the center
-    const passedCenter = direction === Direction.Horizontal
-      ? pos.col > center
-      : pos.row > center;
+    const passedCenter = direction === Direction.Horizontal ? pos.col > center : pos.row > center;
 
     // Check if word covers center
-    const coversCenter = placedTiles.some(pt =>
-      pt.position.row === center && pt.position.col === center
-    );
+    const coversCenter = placedTiles.some((pt) => pt.position.row === center && pt.position.col === center);
 
     // Record valid words
     if (word.length >= 2 && coversCenter && this.dictionary.isWord(word)) {
@@ -219,7 +203,7 @@ export class AppelJacobsonSolver {
       const newWord = word + letter;
       const placedTile: PlacedTile = {
         position: { ...pos },
-        tile: { letter, isBlank: useBlank }
+        tile: { letter, isBlank: useBlank },
       };
       const newPlaced = [...placedTiles, placedTile];
       const nextPos = { row: pos.row + dRow, col: pos.col + dCol };
@@ -291,7 +275,7 @@ export class AppelJacobsonSolver {
       { row: pos.row - 1, col: pos.col },
       { row: pos.row + 1, col: pos.col },
       { row: pos.row, col: pos.col - 1 },
-      { row: pos.row, col: pos.col + 1 }
+      { row: pos.row, col: pos.col + 1 },
     ];
 
     for (const n of neighbors) {
@@ -303,16 +287,12 @@ export class AppelJacobsonSolver {
   }
 
   // Core Appel-Jacobson: generate moves from anchor with left-part limit
-  private generateMovesFromAnchorAJ(
-    anchor: Position,
-    direction: Direction,
-    leftLimit: number
-  ): void {
+  private generateMovesFromAnchorAJ(anchor: Position, direction: Direction, leftLimit: number): void {
     const dRow = direction === Direction.Vertical ? 1 : 0;
     const dCol = direction === Direction.Horizontal ? 1 : 0;
 
     // Check for existing tiles before anchor (left/up)
-    let existingPrefix = '';
+    let existingPrefix = "";
     let p = { row: anchor.row - dRow, col: anchor.col - dCol };
     while (isValidPosition(p) && getTile(this.board, p)) {
       existingPrefix = getTile(this.board, p)!.letter + existingPrefix;
@@ -332,7 +312,16 @@ export class AppelJacobsonSolver {
       const dRow = direction === Direction.Vertical ? 1 : 0;
       const dCol = direction === Direction.Horizontal ? 1 : 0;
       const firstLeftPos = { row: anchor.row - dRow, col: anchor.col - dCol };
-      this.leftPartAJ(anchor, direction, leftLimit, [], this.getHandLetterCounts(), '', this.dictionary.getRoot(), firstLeftPos);
+      this.leftPartAJ(
+        anchor,
+        direction,
+        leftLimit,
+        [],
+        this.getHandLetterCounts(),
+        "",
+        this.dictionary.getRoot(),
+        firstLeftPos,
+      );
     }
   }
 
@@ -343,11 +332,11 @@ export class AppelJacobsonSolver {
     anchor: Position,
     direction: Direction,
     limit: number,
-    placedTiles: PlacedTile[],  // Tiles placed so far, in board order (left to right)
+    placedTiles: PlacedTile[], // Tiles placed so far, in board order (left to right)
     hand: Map<string, number>,
-    partialWord: string,        // Word built so far, matches board order
-    node: TrieNode,             // Current trie node after reading partialWord
-    nextLeftPos: Position       // Next position to place a tile (going leftward from anchor)
+    partialWord: string, // Word built so far, matches board order
+    node: TrieNode, // Current trie node after reading partialWord
+    nextLeftPos: Position, // Next position to place a tile (going leftward from anchor)
   ): void {
     // Extend right from anchor with current left part
     this.extendRightAJ(anchor, direction, placedTiles, hand, partialWord, node, false);
@@ -377,7 +366,7 @@ export class AppelJacobsonSolver {
         const newHand = this.removeTileFromHand(hand, letter, useBlank);
         const placedTile: PlacedTile = {
           position: { ...nextLeftPos },
-          tile: { letter, isBlank: useBlank }
+          tile: { letter, isBlank: useBlank },
         };
         // Add to front since we're building left-to-right on the board
         const newPlaced = [placedTile, ...placedTiles];
@@ -385,7 +374,7 @@ export class AppelJacobsonSolver {
         // Move to the next position leftward
         const nextPos = {
           row: nextLeftPos.row - dRow,
-          col: nextLeftPos.col - dCol
+          col: nextLeftPos.col - dCol,
         };
 
         this.leftPartAJ(anchor, direction, limit - 1, newPlaced, newHand, newWord, newNode, nextPos);
@@ -401,7 +390,7 @@ export class AppelJacobsonSolver {
     hand: Map<string, number>,
     word: string,
     node: TrieNode,
-    usedBoardTile: boolean
+    usedBoardTile: boolean,
   ): void {
     const dRow = direction === Direction.Vertical ? 1 : 0;
     const dCol = direction === Direction.Horizontal ? 1 : 0;
@@ -448,12 +437,20 @@ export class AppelJacobsonSolver {
         const newWord = word + letter;
         const placedTile: PlacedTile = {
           position: { ...pos },
-          tile: { letter, isBlank: useBlank }
+          tile: { letter, isBlank: useBlank },
         };
         const newPlaced = [...placedTiles, placedTile];
         const nextPos = { row: pos.row + dRow, col: pos.col + dCol };
 
-        this.extendRightAJ(nextPos, direction, newPlaced, newHand, newWord, childNode, usedBoardTile || hasCrossConnection);
+        this.extendRightAJ(
+          nextPos,
+          direction,
+          newPlaced,
+          newHand,
+          newWord,
+          childNode,
+          usedBoardTile || hasCrossConnection,
+        );
       }
 
       // Also try NOT placing a tile here if we have no tiles or word is already valid
@@ -471,8 +468,10 @@ export class AppelJacobsonSolver {
     const before = { row: pos.row - dRow, col: pos.col - dCol };
     const after = { row: pos.row + dRow, col: pos.col + dCol };
 
-    return (isValidPosition(before) && getTile(this.board, before) !== null) ||
-           (isValidPosition(after) && getTile(this.board, after) !== null);
+    return (
+      (isValidPosition(before) && getTile(this.board, before) !== null) ||
+      (isValidPosition(after) && getTile(this.board, after) !== null)
+    );
   }
 
   // Record a valid move
@@ -490,24 +489,30 @@ export class AppelJacobsonSolver {
     }
 
     const move: Move = {
-      moveType: 'play',
+      moveType: "play",
       tiles: placedTiles,
       direction,
       mainWord: scoreResult.mainWord,
       crossWords: scoreResult.crossWords,
       score: scoreResult.totalScore,
-      startPosition: placedTiles[0].position
+      startPosition: placedTiles[0].position,
     };
 
     // Deduplicate
     const key = placedTiles
-      .map(pt => `${pt.position.row},${pt.position.col}:${pt.tile.letter}${pt.tile.isBlank ? '?' : ''}`)
+      .map((pt) => `${pt.position.row},${pt.position.col}:${pt.tile.letter}${pt.tile.isBlank ? "?" : ""}`)
       .sort()
-      .join('|');
+      .join("|");
 
-    if (!this.moves.some(m =>
-      m.tiles.map(pt => `${pt.position.row},${pt.position.col}:${pt.tile.letter}${pt.tile.isBlank ? '?' : ''}`).sort().join('|') === key
-    )) {
+    if (
+      !this.moves.some(
+        (m) =>
+          m.tiles
+            .map((pt) => `${pt.position.row},${pt.position.col}:${pt.tile.letter}${pt.tile.isBlank ? "?" : ""}`)
+            .sort()
+            .join("|") === key,
+      )
+    ) {
       this.moves.push(move);
     }
   }
