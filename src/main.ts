@@ -1,19 +1,19 @@
-import './style.css';
-import { BonusType, Direction } from './types';
-import type { BoardState, Tile, Position, Move, StrategyWeights, SavedGame } from './types';
-import { createEmptyBoard, setTile, BOARD_SIZE } from './board';
-import { getDictionary } from './dictionary';
-import { findAllMoves } from './solver';
-import { getLetterValue, TILE_COUNTS } from './scoring';
-import { applyStrategicScoring, getDefaultWeights, trackTiles, generateSwapMove } from './strategy';
-import { processImage, type ProcessingProgress } from './imageProcessor';
+import "./style.css";
+import { BOARD_SIZE, createEmptyBoard, setTile } from "./board";
+import { getDictionary } from "./dictionary";
+import { type ProcessingProgress, processImage } from "./imageProcessor";
+import { getLetterValue, TILE_COUNTS } from "./scoring";
+import { findAllMoves } from "./solver";
+import { applyStrategicScoring, generateSwapMove, getDefaultWeights, trackTiles } from "./strategy";
+import type { BoardState, Move, Position, SavedGame, StrategyWeights, Tile } from "./types";
+import { BonusType, Direction } from "./types";
 
 // Local storage keys
-const STORAGE_KEY = 'scrabble-board-state';
-const HAND_STORAGE_KEY = 'scrabble-hand';
-const STRATEGY_STORAGE_KEY = 'scrabble-strategy-weights';
-const GAMES_STORAGE_KEY = 'scrabble-saved-games';
-const CURRENT_GAME_KEY = 'scrabble-current-game-id';
+const STORAGE_KEY = "scrabble-board-state";
+const HAND_STORAGE_KEY = "scrabble-hand";
+const STRATEGY_STORAGE_KEY = "scrabble-strategy-weights";
+const GAMES_STORAGE_KEY = "scrabble-saved-games";
+const CURRENT_GAME_KEY = "scrabble-current-game-id";
 
 // Global state
 let board: BoardState = createEmptyBoard();
@@ -39,7 +39,7 @@ function saveStrategyWeights() {
   try {
     localStorage.setItem(STRATEGY_STORAGE_KEY, JSON.stringify(strategyWeights));
   } catch (e) {
-    console.error('Failed to save strategy weights:', e);
+    console.error("Failed to save strategy weights:", e);
   }
 }
 
@@ -52,7 +52,7 @@ function loadStrategyWeights() {
       strategyWeights = { ...getDefaultWeights(), ...saved };
     }
   } catch (e) {
-    console.error('Failed to load strategy weights:', e);
+    console.error("Failed to load strategy weights:", e);
   }
 }
 
@@ -67,14 +67,14 @@ function extractWordsFromBoard(): string[] {
 
   // Find horizontal words
   for (let row = 0; row < BOARD_SIZE; row++) {
-    let word = '';
+    let word = "";
     for (let col = 0; col < BOARD_SIZE; col++) {
       const tile = board.cells[row][col].tile;
       if (tile) {
         word += tile.letter;
       } else {
         if (word.length >= 2) words.push(word);
-        word = '';
+        word = "";
       }
     }
     if (word.length >= 2) words.push(word);
@@ -82,14 +82,14 @@ function extractWordsFromBoard(): string[] {
 
   // Find vertical words
   for (let col = 0; col < BOARD_SIZE; col++) {
-    let word = '';
+    let word = "";
     for (let row = 0; row < BOARD_SIZE; row++) {
       const tile = board.cells[row][col].tile;
       if (tile) {
         word += tile.letter;
       } else {
         if (word.length >= 2) words.push(word);
-        word = '';
+        word = "";
       }
     }
     if (word.length >= 2) words.push(word);
@@ -102,9 +102,9 @@ function extractWordsFromBoard(): string[] {
 // Create display name from board words
 function createGameDisplayName(): string {
   const words = extractWordsFromBoard();
-  if (words.length === 0) return 'Empty Game';
+  if (words.length === 0) return "Empty Game";
   // Take top 3 longest words
-  return words.slice(0, 3).join(', ');
+  return words.slice(0, 3).join(", ");
 }
 
 // Load all saved games from local storage
@@ -119,7 +119,7 @@ function loadSavedGames() {
       currentGameId = currentId;
     }
   } catch (e) {
-    console.error('Failed to load saved games:', e);
+    console.error("Failed to load saved games:", e);
     savedGames = [];
   }
 }
@@ -134,7 +134,7 @@ function saveSavedGames() {
       localStorage.removeItem(CURRENT_GAME_KEY);
     }
   } catch (e) {
-    console.error('Failed to save games:', e);
+    console.error("Failed to save games:", e);
   }
 }
 
@@ -142,9 +142,9 @@ function saveSavedGames() {
 function saveCurrentGame() {
   if (!currentGameId) return;
 
-  const game = savedGames.find(g => g.id === currentGameId);
+  const game = savedGames.find((g) => g.id === currentGameId);
   if (game) {
-    game.board = board.cells.map(row => row.map(cell => cell.tile));
+    game.board = board.cells.map((row) => row.map((cell) => cell.tile));
     game.hand = handInput.value;
     game.name = createGameDisplayName();
     game.updatedAt = Date.now();
@@ -157,11 +157,13 @@ function saveCurrentGame() {
 function createNewGame(): string {
   const newGame: SavedGame = {
     id: generateGameId(),
-    name: 'New Game',
-    board: Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null)),
-    hand: '',
+    name: "New Game",
+    board: Array(BOARD_SIZE)
+      .fill(null)
+      .map(() => Array(BOARD_SIZE).fill(null)),
+    hand: "",
     createdAt: Date.now(),
-    updatedAt: Date.now()
+    updatedAt: Date.now(),
   };
   savedGames.push(newGame);
   saveSavedGames();
@@ -170,7 +172,7 @@ function createNewGame(): string {
 
 // Load a specific game
 function loadGame(gameId: string) {
-  const game = savedGames.find(g => g.id === gameId);
+  const game = savedGames.find((g) => g.id === gameId);
   if (!game) return;
 
   // Reset board
@@ -187,7 +189,7 @@ function loadGame(gameId: string) {
   }
 
   // Load hand
-  handInput.value = game.hand || '';
+  handInput.value = game.hand || "";
 
   // Update current game ID
   currentGameId = gameId;
@@ -196,8 +198,8 @@ function loadGame(gameId: string) {
   // Clear move state
   selectedCell = null;
   currentMove = null;
-  resultElement.textContent = '';
-  topMovesElement.innerHTML = '';
+  resultElement.textContent = "";
+  topMovesElement.innerHTML = "";
 
   renderBoard();
   renderGameSelector();
@@ -205,7 +207,7 @@ function loadGame(gameId: string) {
 
 // Delete a game
 function deleteGame(gameId: string) {
-  savedGames = savedGames.filter(g => g.id !== gameId);
+  savedGames = savedGames.filter((g) => g.id !== gameId);
 
   // If we deleted the current game, switch to another or create new
   if (currentGameId === gameId) {
@@ -223,29 +225,28 @@ function deleteGame(gameId: string) {
 
 // Render the game selector dropdown
 function renderGameSelector() {
-  const selector = document.getElementById('game-selector') as HTMLSelectElement;
+  const selector = document.getElementById("game-selector") as HTMLSelectElement;
   if (!selector) return;
 
-  selector.innerHTML = '';
+  selector.innerHTML = "";
 
   for (const game of savedGames) {
-    const option = document.createElement('option');
+    const option = document.createElement("option");
     option.value = game.id;
-    option.textContent = game.name || 'Unnamed Game';
+    option.textContent = game.name || "Unnamed Game";
     option.selected = game.id === currentGameId;
     selector.appendChild(option);
   }
 }
 
 // DOM Elements
-const boardElement = document.getElementById('board')!;
-const handInput = document.getElementById('hand-input') as HTMLInputElement;
-const findMoveBtn = document.getElementById('find-move-btn')!;
-const clearBoardBtn = document.getElementById('clear-board-btn')!;
-const resultElement = document.getElementById('result')!;
-const statusElement = document.getElementById('status')!;
-const topMovesElement = document.getElementById('top-moves')!;
-
+const boardElement = document.getElementById("board")!;
+const handInput = document.getElementById("hand-input") as HTMLInputElement;
+const findMoveBtn = document.getElementById("find-move-btn")!;
+const clearBoardBtn = document.getElementById("clear-board-btn")!;
+const resultElement = document.getElementById("result")!;
+const statusElement = document.getElementById("status")!;
+const topMovesElement = document.getElementById("top-moves")!;
 
 // Initialize the application
 async function init() {
@@ -265,13 +266,13 @@ async function init() {
       // Migrate legacy board
       try {
         const tiles: (Tile | null)[][] = JSON.parse(legacyBoard);
-        const game = savedGames.find(g => g.id === newId);
+        const game = savedGames.find((g) => g.id === newId);
         if (game && Array.isArray(tiles)) {
           game.board = tiles;
-          game.hand = legacyHand || '';
+          game.hand = legacyHand || "";
         }
       } catch (e) {
-        console.error('Failed to migrate legacy board:', e);
+        console.error("Failed to migrate legacy board:", e);
       }
     }
 
@@ -299,28 +300,28 @@ async function init() {
 
 // Load the dictionary
 async function loadDictionary() {
-  setStatus('Loading dictionary...');
+  setStatus("Loading dictionary...");
   try {
     const dictionary = getDictionary();
-    await dictionary.load(import.meta.env.BASE_URL + 'twl.txt');
+    await dictionary.load(import.meta.env.BASE_URL + "twl.txt");
     dictionaryLoaded = true;
-    setStatus('Dictionary loaded. Ready to find moves!');
-    findMoveBtn.removeAttribute('disabled');
+    setStatus("Dictionary loaded. Ready to find moves!");
+    findMoveBtn.removeAttribute("disabled");
   } catch (error) {
-    setStatus('Error loading dictionary. Please refresh the page.');
+    setStatus("Error loading dictionary. Please refresh the page.");
     console.error(error);
   }
 }
 
 // Render the board
 function renderBoard() {
-  boardElement.innerHTML = '';
+  boardElement.innerHTML = "";
 
   for (let row = 0; row < BOARD_SIZE; row++) {
     for (let col = 0; col < BOARD_SIZE; col++) {
       const cell = board.cells[row][col];
-      const cellElement = document.createElement('div');
-      cellElement.className = 'cell';
+      const cellElement = document.createElement("div");
+      cellElement.className = "cell";
       cellElement.dataset.row = row.toString();
       cellElement.dataset.col = col.toString();
 
@@ -330,25 +331,25 @@ function renderBoard() {
 
         // Add bonus label
         if (cell.bonus !== BonusType.None) {
-          const label = cell.bonus === BonusType.Center ? '★' : cell.bonus;
+          const label = cell.bonus === BonusType.Center ? "★" : cell.bonus;
           cellElement.dataset.bonus = label;
         }
       }
 
       // Add tile if present
       if (cell.tile) {
-        cellElement.classList.add('has-tile');
+        cellElement.classList.add("has-tile");
         if (cell.tile.isBlank) {
-          cellElement.classList.add('blank-tile');
+          cellElement.classList.add("blank-tile");
         }
 
-        const letterSpan = document.createElement('span');
-        letterSpan.className = 'letter';
+        const letterSpan = document.createElement("span");
+        letterSpan.className = "letter";
         letterSpan.textContent = cell.tile.letter;
 
-        const valueSpan = document.createElement('span');
-        valueSpan.className = 'value';
-        valueSpan.textContent = cell.tile.isBlank ? '0' : getLetterValue(cell.tile.letter).toString();
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "value";
+        valueSpan.textContent = cell.tile.isBlank ? "0" : getLetterValue(cell.tile.letter).toString();
 
         cellElement.appendChild(letterSpan);
         cellElement.appendChild(valueSpan);
@@ -356,20 +357,18 @@ function renderBoard() {
 
       // Highlight selected cell
       if (selectedCell && selectedCell.row === row && selectedCell.col === col) {
-        cellElement.classList.add('selected');
+        cellElement.classList.add("selected");
       }
 
       // Highlight suggested move
       if (currentMove) {
-        const isPartOfMove = currentMove.tiles.some(
-          pt => pt.position.row === row && pt.position.col === col
-        );
+        const isPartOfMove = currentMove.tiles.some((pt) => pt.position.row === row && pt.position.col === col);
         if (isPartOfMove) {
-          cellElement.classList.add('suggested');
+          cellElement.classList.add("suggested");
         }
       }
 
-      cellElement.addEventListener('click', () => handleCellClick(row, col));
+      cellElement.addEventListener("click", () => handleCellClick(row, col));
       boardElement.appendChild(cellElement);
     }
   }
@@ -388,7 +387,7 @@ function handleCellClick(row: number, col: number) {
 function handleKeyDown(event: KeyboardEvent) {
   // Ignore if focus is on an input element
   const target = event.target as HTMLElement;
-  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+  if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") {
     return;
   }
 
@@ -402,12 +401,12 @@ function handleKeyDown(event: KeyboardEvent) {
 
   const key = event.key.toUpperCase();
 
-  if (key === 'BACKSPACE' || key === 'DELETE') {
+  if (key === "BACKSPACE" || key === "DELETE") {
     event.preventDefault();
     setTile(board, selectedCell, null);
     saveBoard();
     renderBoard();
-  } else if (key.length === 1 && key >= 'A' && key <= 'Z') {
+  } else if (key.length === 1 && key >= "A" && key <= "Z") {
     event.preventDefault();
     // All tiles placed on board are regular tiles (not blanks)
     setTile(board, selectedCell, { letter: key, isBlank: false });
@@ -420,19 +419,19 @@ function handleKeyDown(event: KeyboardEvent) {
       selectedCell.row++;
     }
     renderBoard();
-  } else if (key === 'ARROWUP' && selectedCell.row > 0) {
+  } else if (key === "ARROWUP" && selectedCell.row > 0) {
     event.preventDefault();
     selectedCell.row--;
     renderBoard();
-  } else if (key === 'ARROWDOWN' && selectedCell.row < BOARD_SIZE - 1) {
+  } else if (key === "ARROWDOWN" && selectedCell.row < BOARD_SIZE - 1) {
     event.preventDefault();
     selectedCell.row++;
     renderBoard();
-  } else if (key === 'ARROWLEFT' && selectedCell.col > 0) {
+  } else if (key === "ARROWLEFT" && selectedCell.col > 0) {
     event.preventDefault();
     selectedCell.col--;
     renderBoard();
-  } else if (key === 'ARROWRIGHT' && selectedCell.col < BOARD_SIZE - 1) {
+  } else if (key === "ARROWRIGHT" && selectedCell.col < BOARD_SIZE - 1) {
     event.preventDefault();
     selectedCell.col++;
     renderBoard();
@@ -443,9 +442,9 @@ function handleKeyDown(event: KeyboardEvent) {
 function parseHand(input: string): Tile[] {
   const tiles: Tile[] = [];
   for (const char of input.toUpperCase()) {
-    if (char === '?') {
-      tiles.push({ letter: '', isBlank: true });
-    } else if (char >= 'A' && char <= 'Z') {
+    if (char === "?") {
+      tiles.push({ letter: "", isBlank: true });
+    } else if (char >= "A" && char <= "Z") {
       tiles.push({ letter: char, isBlank: false });
     }
   }
@@ -455,23 +454,23 @@ function parseHand(input: string): Tile[] {
 // Find the best move
 function findMove() {
   if (!dictionaryLoaded) {
-    setStatus('Dictionary not loaded yet. Please wait...');
+    setStatus("Dictionary not loaded yet. Please wait...");
     return;
   }
 
   const handStr = handInput.value.trim();
   if (!handStr) {
-    setStatus('Please enter your hand tiles.');
+    setStatus("Please enter your hand tiles.");
     return;
   }
 
   const hand = parseHand(handStr);
   if (hand.length === 0) {
-    setStatus('Invalid hand. Use letters A-Z and ? for blanks.');
+    setStatus("Invalid hand. Use letters A-Z and ? for blanks.");
     return;
   }
 
-  setStatus('Finding best move...');
+  setStatus("Finding best move...");
   currentMove = null;
   renderBoard();
 
@@ -491,9 +490,7 @@ function findMove() {
 
     if (swapMove) {
       // Insert swap move in correct position based on strategic score
-      const insertIdx = moves.findIndex(m =>
-        (m.strategicScore ?? m.score) < (swapMove.strategicScore ?? 0)
-      );
+      const insertIdx = moves.findIndex((m) => (m.strategicScore ?? m.score) < (swapMove.strategicScore ?? 0));
       if (insertIdx === -1) {
         moves.push(swapMove);
       } else {
@@ -502,9 +499,9 @@ function findMove() {
     }
 
     if (moves.length === 0) {
-      setStatus('No valid moves found.');
-      resultElement.textContent = 'No moves available with current hand and board.';
-      topMovesElement.innerHTML = '';
+      setStatus("No valid moves found.");
+      resultElement.textContent = "No moves available with current hand and board.";
+      topMovesElement.innerHTML = "";
       return;
     }
 
@@ -515,9 +512,9 @@ function findMove() {
     // Display top 10 moves
     displayTopMoves(moves.slice(0, 10));
 
-    const playCount = moves.filter(m => m.moveType === 'play').length;
-    const hasSwap = moves.some(m => m.moveType === 'swap');
-    setStatus(`Found ${playCount} possible moves${hasSwap ? ' + swap option' : ''}.`);
+    const playCount = moves.filter((m) => m.moveType === "play").length;
+    const hasSwap = moves.some((m) => m.moveType === "swap");
+    setStatus(`Found ${playCount} possible moves${hasSwap ? " + swap option" : ""}.`);
     renderBoard();
   }, 10);
 }
@@ -525,7 +522,7 @@ function findMove() {
 // Generate a mini-board preview showing the move in context
 function generateMovePreview(move: Move): string {
   // Find bounds of the move (including cross-words)
-  const placedPositions = new Set(move.tiles.map(t => `${t.position.row},${t.position.col}`));
+  const placedPositions = new Set(move.tiles.map((t) => `${t.position.row},${t.position.col}`));
 
   // Calculate the extent of all tiles involved (main word + cross words)
   let minRow = move.startPosition.row;
@@ -561,18 +558,22 @@ function generateMovePreview(move: Move): string {
     for (const sign of [-1, 1]) {
       let checkPos = {
         row: pt.position.row + sign * crossDRow,
-        col: pt.position.col + sign * crossDCol
+        col: pt.position.col + sign * crossDCol,
       };
-      while (checkPos.row >= 0 && checkPos.row < BOARD_SIZE &&
-             checkPos.col >= 0 && checkPos.col < BOARD_SIZE &&
-             board.cells[checkPos.row][checkPos.col].tile) {
+      while (
+        checkPos.row >= 0 &&
+        checkPos.row < BOARD_SIZE &&
+        checkPos.col >= 0 &&
+        checkPos.col < BOARD_SIZE &&
+        board.cells[checkPos.row][checkPos.col].tile
+      ) {
         minRow = Math.min(minRow, checkPos.row);
         maxRow = Math.max(maxRow, checkPos.row);
         minCol = Math.min(minCol, checkPos.col);
         maxCol = Math.max(maxCol, checkPos.col);
         checkPos = {
           row: checkPos.row + sign * crossDRow,
-          col: checkPos.col + sign * crossDCol
+          col: checkPos.col + sign * crossDCol,
         };
       }
     }
@@ -591,31 +592,31 @@ function generateMovePreview(move: Move): string {
   for (let row = minRow; row <= maxRow; row++) {
     for (let col = minCol; col <= maxCol; col++) {
       const cell = board.cells[row][col];
-      const placedTile = move.tiles.find(t => t.position.row === row && t.position.col === col);
+      const placedTile = move.tiles.find((t) => t.position.row === row && t.position.col === col);
 
-      let cellClass = 'preview-cell';
-      let content = '';
+      let cellClass = "preview-cell";
+      let content = "";
 
       if (placedTile) {
         // This is a tile being placed
-        cellClass += ' preview-placed';
+        cellClass += " preview-placed";
         if (placedTile.tile.isBlank) {
-          cellClass += ' preview-blank';
+          cellClass += " preview-blank";
         }
         content = placedTile.tile.letter;
       } else if (cell.tile) {
         // Existing tile on board
-        cellClass += ' preview-existing';
+        cellClass += " preview-existing";
         if (cell.tile.isBlank) {
-          cellClass += ' preview-blank';
+          cellClass += " preview-blank";
         }
         content = cell.tile.letter;
       } else {
         // Empty cell - show bonus if any
         const bonus = cell.bonus.toLowerCase();
-        if (bonus !== 'none' && bonus !== 'center') {
+        if (bonus !== "none" && bonus !== "center") {
           cellClass += ` preview-bonus-${bonus}`;
-          content = cell.bonus === BonusType.Center ? '' : cell.bonus;
+          content = cell.bonus === BonusType.Center ? "" : cell.bonus;
         }
       }
 
@@ -623,7 +624,7 @@ function generateMovePreview(move: Move): string {
     }
   }
 
-  html += '</div>';
+  html += "</div>";
   return html;
 }
 
@@ -631,23 +632,23 @@ function generateMovePreview(move: Move): string {
 function displayMove(move: Move) {
   let html: string;
 
-  if (move.moveType === 'swap') {
+  if (move.moveType === "swap") {
     // Display swap move
     const tilesToSwap = move.tilesToSwap || [];
-    const tileLetters = tilesToSwap.map(t => t.letter).join(', ');
+    const tileLetters = tilesToSwap.map((t) => t.letter).join(", ");
 
-    html = `<strong>Recommendation: Swap Tiles</strong><br>`;
+    html = "<strong>Recommendation: Swap Tiles</strong><br>";
     html += `Swap: <strong>${tileLetters}</strong> (${tilesToSwap.length} tiles)<br>`;
     html += `Strategic value: ${Math.round(move.strategicScore ?? 0)} pts<br>`;
 
     if (move.crossWords.length > 0) {
-      html += `<br>Rack issues: ${move.crossWords.join(', ')}`;
+      html += `<br>Rack issues: ${move.crossWords.join(", ")}`;
     }
 
-    html += `<br><br><em>Exchange these tiles in your game, then update your hand.</em>`;
+    html += "<br><br><em>Exchange these tiles in your game, then update your hand.</em>";
   } else {
     // Display word play move
-    const direction = move.direction === Direction.Horizontal ? 'horizontal' : 'vertical';
+    const direction = move.direction === Direction.Horizontal ? "horizontal" : "vertical";
     const position = `Row ${move.startPosition.row + 1}, Col ${move.startPosition.col + 1}`;
 
     html = `<strong>Best Move: ${move.mainWord}</strong><br>`;
@@ -661,10 +662,10 @@ function displayMove(move: Move) {
     }
 
     html += `Position: ${position} (${direction})<br>`;
-    html += `Tiles to place: ${move.tiles.map(t => t.tile.isBlank ? `(${t.tile.letter})` : t.tile.letter).join(', ')}`;
+    html += `Tiles to place: ${move.tiles.map((t) => (t.tile.isBlank ? `(${t.tile.letter})` : t.tile.letter)).join(", ")}`;
 
     if (move.crossWords.length > 0) {
-      html += `<br>Cross words: ${move.crossWords.join(', ')}`;
+      html += `<br>Cross words: ${move.crossWords.join(", ")}`;
     }
 
     // Add mini-board preview
@@ -676,22 +677,22 @@ function displayMove(move: Move) {
 
 // Display top moves as card grid
 function displayTopMoves(moves: Move[]) {
-  topMovesElement.innerHTML = '<h3>Top Moves</h3>';
+  topMovesElement.innerHTML = "<h3>Top Moves</h3>";
 
-  const grid = document.createElement('div');
-  grid.className = 'move-cards';
+  const grid = document.createElement("div");
+  grid.className = "move-cards";
 
   moves.forEach((move, index) => {
-    const card = document.createElement('div');
-    card.className = 'move-card';
-    if (index === 0) card.classList.add('selected');
+    const card = document.createElement("div");
+    card.className = "move-card";
+    if (index === 0) card.classList.add("selected");
 
-    if (move.moveType === 'swap') {
+    if (move.moveType === "swap") {
       // Swap move card
-      card.classList.add('swap-card');
+      card.classList.add("swap-card");
 
       const tilesToSwap = move.tilesToSwap || [];
-      const tileLetters = tilesToSwap.map(t => t.letter).join(', ');
+      const tileLetters = tilesToSwap.map((t) => t.letter).join(", ");
 
       const headerHtml = `
         <div class="move-card-header">
@@ -701,9 +702,8 @@ function displayTopMoves(moves: Move[]) {
         </div>
       `;
 
-      const issuesHtml = move.crossWords.length > 0
-        ? `<div class="swap-issues">${move.crossWords.join(', ')}</div>`
-        : '';
+      const issuesHtml =
+        move.crossWords.length > 0 ? `<div class="swap-issues">${move.crossWords.join(", ")}</div>` : "";
 
       card.innerHTML = headerHtml + issuesHtml;
     } else {
@@ -723,18 +723,18 @@ function displayTopMoves(moves: Move[]) {
       `;
 
       if (move.crossWords.length > 0) {
-        headerHtml += `<div class="move-card-crosswords">+ ${move.crossWords.join(', ')}</div>`;
+        headerHtml += `<div class="move-card-crosswords">+ ${move.crossWords.join(", ")}</div>`;
       }
-      headerHtml += '</div>';
+      headerHtml += "</div>";
 
       const preview = generateMovePreview(move);
       card.innerHTML = headerHtml + preview;
     }
 
-    card.addEventListener('click', () => {
+    card.addEventListener("click", () => {
       // Update selected state
-      grid.querySelectorAll('.move-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
+      grid.querySelectorAll(".move-card").forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
 
       currentMove = move;
       displayMove(move);
@@ -752,11 +752,11 @@ function clearBoard() {
   board = createEmptyBoard();
   selectedCell = null;
   currentMove = null;
-  resultElement.textContent = '';
-  topMovesElement.innerHTML = '';
-  handInput.value = '';
+  resultElement.textContent = "";
+  topMovesElement.innerHTML = "";
+  handInput.value = "";
   saveCurrentGame();
-  setStatus('Board cleared.');
+  setStatus("Board cleared.");
   renderBoard();
 }
 
@@ -764,9 +764,9 @@ function clearBoard() {
 function applyMove() {
   if (!currentMove) return;
 
-  if (currentMove.moveType === 'swap') {
+  if (currentMove.moveType === "swap") {
     // Can't apply swap to board - just inform the user
-    setStatus('Swap these tiles in your game, then update your hand here.');
+    setStatus("Swap these tiles in your game, then update your hand here.");
     return;
   }
 
@@ -776,8 +776,8 @@ function applyMove() {
 
   saveBoard();
   currentMove = null;
-  resultElement.textContent = 'Move applied to board.';
-  topMovesElement.innerHTML = '';
+  resultElement.textContent = "Move applied to board.";
+  topMovesElement.innerHTML = "";
   renderBoard();
 }
 
@@ -795,23 +795,50 @@ function renderTileTracking() {
   const playedCount = Object.values(tracking.played).reduce((sum, n) => sum + n, 0);
   const inHandCount = Object.values(tracking.inHand).reduce((sum, n) => sum + n, 0);
 
-  const tilesPlayedEl = document.getElementById('tiles-played');
-  const tilesInHandEl = document.getElementById('tiles-in-hand');
-  const tilesUnseenEl = document.getElementById('tiles-unseen');
+  const tilesPlayedEl = document.getElementById("tiles-played");
+  const tilesInHandEl = document.getElementById("tiles-in-hand");
+  const tilesUnseenEl = document.getElementById("tiles-unseen");
 
   if (tilesPlayedEl) tilesPlayedEl.textContent = String(playedCount);
   if (tilesInHandEl) tilesInHandEl.textContent = String(inHandCount);
   if (tilesUnseenEl) tilesUnseenEl.textContent = String(tracking.totalUnseen);
 
   // Render tile grid
-  const tileGrid = document.getElementById('tile-grid');
+  const tileGrid = document.getElementById("tile-grid");
   if (!tileGrid) return;
 
-  const highValueLetters = ['Q', 'Z', 'X', 'J', 'K'];
-  const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-                   'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'BLANK'];
+  const highValueLetters = ["Q", "Z", "X", "J", "K"];
+  const letters = [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "BLANK",
+  ];
 
-  let html = '';
+  let html = "";
   for (const letter of letters) {
     const total = TILE_COUNTS[letter] || 0;
     const played = tracking.played[letter] || 0;
@@ -822,12 +849,12 @@ function renderTileTracking() {
     const isInHand = inHand > 0;
     const isHighValue = highValueLetters.includes(letter);
 
-    let classes = 'tile-count';
-    if (isAllPlayed) classes += ' all-played';
-    if (isInHand) classes += ' in-hand';
-    if (isHighValue && !isAllPlayed) classes += ' high-value';
+    let classes = "tile-count";
+    if (isAllPlayed) classes += " all-played";
+    if (isInHand) classes += " in-hand";
+    if (isHighValue && !isAllPlayed) classes += " high-value";
 
-    const displayLetter = letter === 'BLANK' ? '?' : letter;
+    const displayLetter = letter === "BLANK" ? "?" : letter;
 
     html += `
       <div class="${classes}" title="${letter}: ${total} total, ${played} played, ${inHand} in hand, ${unseen} unseen">
@@ -844,20 +871,20 @@ function renderTileTracking() {
 
 // Setup event listeners
 function setupEventListeners() {
-  document.addEventListener('keydown', handleKeyDown);
-  findMoveBtn.addEventListener('click', findMove);
-  clearBoardBtn.addEventListener('click', clearBoard);
+  document.addEventListener("keydown", handleKeyDown);
+  findMoveBtn.addEventListener("click", findMove);
+  clearBoardBtn.addEventListener("click", clearBoard);
 
   // Save hand on input change and update tile tracking
-  handInput.addEventListener('input', () => {
+  handInput.addEventListener("input", () => {
     saveHand();
     renderTileTracking();
   });
 
   // Apply move button
-  const applyMoveBtn = document.getElementById('apply-move-btn');
+  const applyMoveBtn = document.getElementById("apply-move-btn");
   if (applyMoveBtn) {
-    applyMoveBtn.addEventListener('click', applyMove);
+    applyMoveBtn.addEventListener("click", applyMove);
   }
 
   // Image upload
@@ -866,47 +893,47 @@ function setupEventListeners() {
 
 // Setup image upload functionality
 function setupImageUpload() {
-  const dropZone = document.getElementById('drop-zone');
-  const imageInput = document.getElementById('image-input') as HTMLInputElement;
-  const uploadProgress = document.getElementById('upload-progress');
-  const progressFill = uploadProgress?.querySelector('.progress-fill') as HTMLElement;
-  const progressText = uploadProgress?.querySelector('.progress-text') as HTMLElement;
+  const dropZone = document.getElementById("drop-zone");
+  const imageInput = document.getElementById("image-input") as HTMLInputElement;
+  const uploadProgress = document.getElementById("upload-progress");
+  const progressFill = uploadProgress?.querySelector(".progress-fill") as HTMLElement;
+  const progressText = uploadProgress?.querySelector(".progress-text") as HTMLElement;
 
   if (!dropZone || !imageInput || !uploadProgress) {
-    console.warn('Image upload elements not found');
+    console.warn("Image upload elements not found");
     return;
   }
 
   // Click to upload
-  dropZone.addEventListener('click', () => {
+  dropZone.addEventListener("click", () => {
     imageInput.click();
   });
 
   // File input change
-  imageInput.addEventListener('change', () => {
+  imageInput.addEventListener("change", () => {
     const file = imageInput.files?.[0];
     if (file) {
       handleImageUpload(file);
     }
-    imageInput.value = ''; // Reset so same file can be uploaded again
+    imageInput.value = ""; // Reset so same file can be uploaded again
   });
 
   // Drag and drop
-  dropZone.addEventListener('dragover', (e) => {
+  dropZone.addEventListener("dragover", (e) => {
     e.preventDefault();
-    dropZone.classList.add('drag-over');
+    dropZone.classList.add("drag-over");
   });
 
-  dropZone.addEventListener('dragleave', () => {
-    dropZone.classList.remove('drag-over');
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("drag-over");
   });
 
-  dropZone.addEventListener('drop', (e) => {
+  dropZone.addEventListener("drop", (e) => {
     e.preventDefault();
-    dropZone.classList.remove('drag-over');
+    dropZone.classList.remove("drag-over");
 
     const file = e.dataTransfer?.files[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file && file.type.startsWith("image/")) {
       handleImageUpload(file);
     }
   });
@@ -915,7 +942,7 @@ function setupImageUpload() {
   async function handleImageUpload(file: File) {
     if (!dropZone || !uploadProgress) return;
 
-    const dropZoneText = dropZone.querySelector('.drop-zone-text') as HTMLElement | null;
+    const dropZoneText = dropZone.querySelector(".drop-zone-text") as HTMLElement | null;
 
     // Show progress UI
     if (dropZoneText) dropZoneText.hidden = true;
@@ -931,7 +958,7 @@ function setupImageUpload() {
     };
 
     try {
-      updateProgress({ stage: 'loading', progress: 0, message: 'Loading image...' });
+      updateProgress({ stage: "loading", progress: 0, message: "Loading image..." });
 
       const tiles = await processImage(file, updateProgress);
 
@@ -951,46 +978,45 @@ function setupImageUpload() {
       renderBoard();
 
       // Count recognized tiles
-      const tileCount = tiles.flat().filter(t => t !== null).length;
+      const tileCount = tiles.flat().filter((t) => t !== null).length;
       setStatus(`Imported ${tileCount} tiles from image.`);
 
       // Clear move state
       currentMove = null;
-      resultElement.textContent = '';
-      topMovesElement.innerHTML = '';
-
+      resultElement.textContent = "";
+      topMovesElement.innerHTML = "";
     } catch (error) {
-      console.error('Image processing error:', error);
-      setStatus(`Error: ${error instanceof Error ? error.message : 'Failed to process image'}`);
+      console.error("Image processing error:", error);
+      setStatus(`Error: ${error instanceof Error ? error.message : "Failed to process image"}`);
     } finally {
       // Reset UI
       if (uploadProgress) uploadProgress.hidden = true;
       if (dropZoneText) dropZoneText.hidden = false;
-      if (progressFill) progressFill.style.width = '0%';
+      if (progressFill) progressFill.style.width = "0%";
     }
   }
 }
 
 // Setup strategy sliders
 function setupStrategySliders() {
-  const blankSlider = document.getElementById('blank-slider') as HTMLInputElement;
-  const quSlider = document.getElementById('qu-slider') as HTMLInputElement;
-  const bonusSlider = document.getElementById('bonus-slider') as HTMLInputElement;
-  const hotspotSlider = document.getElementById('hotspot-slider') as HTMLInputElement;
-  const vowelSlider = document.getElementById('vowel-slider') as HTMLInputElement;
-  const stileSlider = document.getElementById('stile-slider') as HTMLInputElement;
-  const endgameSlider = document.getElementById('endgame-slider') as HTMLInputElement;
+  const blankSlider = document.getElementById("blank-slider") as HTMLInputElement;
+  const quSlider = document.getElementById("qu-slider") as HTMLInputElement;
+  const bonusSlider = document.getElementById("bonus-slider") as HTMLInputElement;
+  const hotspotSlider = document.getElementById("hotspot-slider") as HTMLInputElement;
+  const vowelSlider = document.getElementById("vowel-slider") as HTMLInputElement;
+  const stileSlider = document.getElementById("stile-slider") as HTMLInputElement;
+  const endgameSlider = document.getElementById("endgame-slider") as HTMLInputElement;
 
-  const blankValue = document.getElementById('blank-value');
-  const quValue = document.getElementById('qu-value');
-  const bonusValue = document.getElementById('bonus-value');
-  const hotspotValue = document.getElementById('hotspot-value');
-  const vowelValue = document.getElementById('vowel-value');
-  const stileValue = document.getElementById('stile-value');
-  const endgameValue = document.getElementById('endgame-value');
+  const blankValue = document.getElementById("blank-value");
+  const quValue = document.getElementById("qu-value");
+  const bonusValue = document.getElementById("bonus-value");
+  const hotspotValue = document.getElementById("hotspot-value");
+  const vowelValue = document.getElementById("vowel-value");
+  const stileValue = document.getElementById("stile-value");
+  const endgameValue = document.getElementById("endgame-value");
 
   if (!blankSlider || !quSlider || !bonusSlider || !hotspotSlider) {
-    console.warn('Strategy sliders not found in DOM');
+    console.warn("Strategy sliders not found in DOM");
     return;
   }
 
@@ -1012,32 +1038,32 @@ function setupStrategySliders() {
   if (endgameValue) endgameValue.textContent = String(strategyWeights.endgameAggression || 0);
 
   // Add event listeners
-  blankSlider.addEventListener('input', () => {
+  blankSlider.addEventListener("input", () => {
     strategyWeights.blankPenalty = Number(blankSlider.value);
     if (blankValue) blankValue.textContent = blankSlider.value;
     saveStrategyWeights();
   });
 
-  quSlider.addEventListener('input', () => {
+  quSlider.addEventListener("input", () => {
     strategyWeights.quSeparationPenalty = Number(quSlider.value);
     if (quValue) quValue.textContent = quSlider.value;
     saveStrategyWeights();
   });
 
-  bonusSlider.addEventListener('input', () => {
+  bonusSlider.addEventListener("input", () => {
     strategyWeights.bonusProtectionMultiplier = Number(bonusSlider.value) / 10;
     if (bonusValue) bonusValue.textContent = (Number(bonusSlider.value) / 10).toFixed(1);
     saveStrategyWeights();
   });
 
-  hotspotSlider.addEventListener('input', () => {
+  hotspotSlider.addEventListener("input", () => {
     strategyWeights.hotspotPenaltyMultiplier = Number(hotspotSlider.value) / 10;
     if (hotspotValue) hotspotValue.textContent = (Number(hotspotSlider.value) / 10).toFixed(1);
     saveStrategyWeights();
   });
 
   if (vowelSlider) {
-    vowelSlider.addEventListener('input', () => {
+    vowelSlider.addEventListener("input", () => {
       strategyWeights.vowelBalancePenalty = Number(vowelSlider.value);
       if (vowelValue) vowelValue.textContent = vowelSlider.value;
       saveStrategyWeights();
@@ -1045,7 +1071,7 @@ function setupStrategySliders() {
   }
 
   if (stileSlider) {
-    stileSlider.addEventListener('input', () => {
+    stileSlider.addEventListener("input", () => {
       strategyWeights.sTileValue = Number(stileSlider.value);
       if (stileValue) stileValue.textContent = stileSlider.value;
       saveStrategyWeights();
@@ -1053,7 +1079,7 @@ function setupStrategySliders() {
   }
 
   if (endgameSlider) {
-    endgameSlider.addEventListener('input', () => {
+    endgameSlider.addEventListener("input", () => {
       strategyWeights.endgameAggression = Number(endgameSlider.value);
       if (endgameValue) endgameValue.textContent = endgameSlider.value;
       saveStrategyWeights();
@@ -1063,19 +1089,19 @@ function setupStrategySliders() {
 
 // Setup game selector
 function setupGameSelector() {
-  const selector = document.getElementById('game-selector') as HTMLSelectElement;
-  const newGameBtn = document.getElementById('new-game-btn');
-  const deleteGameBtn = document.getElementById('delete-game-btn');
+  const selector = document.getElementById("game-selector") as HTMLSelectElement;
+  const newGameBtn = document.getElementById("new-game-btn");
+  const deleteGameBtn = document.getElementById("delete-game-btn");
 
   if (!selector) {
-    console.warn('Game selector not found in DOM');
+    console.warn("Game selector not found in DOM");
     return;
   }
 
   renderGameSelector();
 
   // Switch game on selection change
-  selector.addEventListener('change', () => {
+  selector.addEventListener("change", () => {
     const gameId = selector.value;
     if (gameId && gameId !== currentGameId) {
       loadGame(gameId);
@@ -1084,24 +1110,24 @@ function setupGameSelector() {
 
   // New game button
   if (newGameBtn) {
-    newGameBtn.addEventListener('click', () => {
+    newGameBtn.addEventListener("click", () => {
       const newId = createNewGame();
       loadGame(newId);
-      setStatus('New game created.');
+      setStatus("New game created.");
     });
   }
 
   // Delete game button
   if (deleteGameBtn) {
-    deleteGameBtn.addEventListener('click', () => {
+    deleteGameBtn.addEventListener("click", () => {
       if (!currentGameId) return;
 
-      const game = savedGames.find(g => g.id === currentGameId);
-      const gameName = game?.name || 'this game';
+      const game = savedGames.find((g) => g.id === currentGameId);
+      const gameName = game?.name || "this game";
 
       if (confirm(`Delete "${gameName}"?`)) {
         deleteGame(currentGameId);
-        setStatus('Game deleted.');
+        setStatus("Game deleted.");
       }
     });
   }
